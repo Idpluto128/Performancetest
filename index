@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Chemical Pump Flow Rate Test - ระบบบันทึกและคำนวณอัตราการไหลปั๊มเคมี</title>
+  <style>
+    /* Brand-Neutral Design Tokens */
+    :root {
+      --primary-blue: #004274;
+      --primary-blue-dark: #003156;
+      --accent-green: #65B36A;
+      --accent-green-dark: #4C9A52;
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #dbe4ec;
+      --danger: #dc2626;
+      --danger-dark: #b91c1c;
+      --amber-bg: #fef3c7;
+      --amber-text: #92400e;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: 40px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    /* Header */
+    .app-header {
+      background: linear-gradient(135deg, var(--primary-blue) 0%, #005694 100%);
+      color: #fff;
+      padding: 16px 16px 14px;
+      box-shadow: 0 2px 10px rgba(0, 66, 116, 0.18);
+    }
+
+    .header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      opacity: 0.88;
+      margin: 0;
+    }
+
+    .offline-pill {
+      font-size: 0.7rem;
+      font-weight: 800;
+      background: rgba(101, 179, 106, 0.25);
+      border: 1px solid rgba(101, 179, 106, 0.7);
+      color: #ecfdf5;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px 12px 0;
+    }
+
+    /* Main 2-Tab Pill Switcher */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #e2e8f0;
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #334155;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 11px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--primary-blue);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(0, 66, 116, 0.22);
+    }
+
+    /* Green 4-Unit Switcher Bar */
+    .unit-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: #e8f5e9;
+      border: 1px solid #c8e6c9;
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .unit-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #2e7d32;
+      font-size: 0.86rem;
+      font-weight: 800;
+      padding: 9px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .unit-btn.active {
+      background: linear-gradient(135deg, var(--accent-green) 0%, var(--accent-green-dark) 100%);
+      border-color: var(--accent-green-dark);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(76, 154, 82, 0.32);
+    }
+
+    /* Cloud Sync Bar (Google Sheets / Apps Script) */
+    .sync-card {
+      background: #f0f6fb;
+      border: 1px solid #cce0f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .sync-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sync-info {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--primary-blue);
+    }
+
+    .sync-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn-sync {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #fff;
+      background: var(--primary-blue);
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn-sync.outline {
+      background: #fff;
+      color: var(--primary-blue);
+      border: 1px solid #93c5fd;
+    }
+
+    .btn-sync.pull {
+      background: var(--accent-green-dark);
+    }
+
+    .btn-sync.outline {
+      background: #fff;
+      color: var(--gulf-blue);
+      border: 1px solid #93c5fd;
+    }
+
+    .btn-sync.pull {
+      background: var(--gulf-green-dark);
+    }
+
+    .btn-sync:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .sync-settings {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #b6d0e5;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sync-settings-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .sync-settings input[type="url"] {
+      flex: 1;
+      padding: 9px 10px;
+      font-size: 0.85rem;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      background: #fff;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .sync-hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    /* Cards with strict overflow containment */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--primary-blue);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .step-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #e6f0f7;
+      color: var(--primary-blue);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .na-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #94a3b8;
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Mobile-Safe Form Inputs */
+    input[type="text"],
+    input[type="number"],
+    input[type="datetime-local"],
+    input[type="url"],
+    select,
+    textarea {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 11px 12px;
+      font-size: 16px;
+      color: var(--text);
+      background: #fff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="datetime-local"] {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 44px;
+      padding: 10px 12px;
+      font-size: 16px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary-blue);
+    }
+
+    input:disabled {
+      background: #f1f5f9;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    /* Slider + Numeric Controls */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .num-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .num-inline input[type="number"] {
+      width: 112px;
+      text-align: right;
+      font-weight: 800;
+      color: var(--primary-blue);
+      padding: 8px 10px;
+    }
+
+    .unit-suffix {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--primary-blue);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+    }
+
+    input[type="range"].green-thumb::-webkit-slider-thumb {
+      border-color: var(--accent-green-dark);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--primary-blue);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+    }
+
+    input[type="range"].green-thumb::-moz-range-thumb {
+      border-color: var(--accent-green-dark);
+    }
+
+    input[type="range"].green-thumb::-webkit-slider-thumb {
+      border-color: var(--gulf-green-dark);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--gulf-blue);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+    }
+
+    input[type="range"].green-thumb::-moz-range-thumb {
+      border-color: var(--gulf-green-dark);
+    }
+
+    input[type="range"]:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    /* Quick Volume Chips */
+    .chips {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 480px) {
+      .chips {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .chip-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 8px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .chip-btn[aria-pressed="true"],
+    .chip-btn.active {
+      background: var(--accent-green);
+      border-color: var(--accent-green-dark);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(76, 154, 82, 0.28);
+    }
+
+    /* Stopwatch */
+    .timer-display {
+      text-align: center;
+      font-size: 2.8rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary-blue);
+      background: #f0f6fb;
+      border: 1.5px solid #cce0f0;
+      border-radius: 14px;
+      padding: 14px 10px;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+
+    .timer-controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .btn-toggle-timer {
+      border: none;
+      border-radius: 14px;
+      padding: 18px 16px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
+      background: var(--accent-green);
+      box-shadow: 0 4px 10px rgba(76, 154, 82, 0.3);
+      cursor: pointer;
+      transition: transform 0.08s, background 0.15s;
+    }
+
+    .btn-toggle-timer:active {
+      transform: scale(0.98);
+    }
+
+    .btn-toggle-timer.running {
+      background: var(--danger);
+      box-shadow: 0 4px 10px rgba(220, 38, 38, 0.3);
+    }
+
+    .btn-reset {
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      border-radius: 14px;
+      padding: 0 18px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Live Flow Rate Result Box */
+    .result-box {
+      background: linear-gradient(135deg, var(--primary-blue) 0%, #005b9e 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 16px 14px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .result-pump-badge {
+      display: inline-block;
+      background: rgba(101, 179, 106, 0.28);
+      border: 1.5px solid rgba(101, 179, 106, 0.9);
+      color: #ecfdf5;
+      font-size: 0.9rem;
+      font-weight: 800;
+      padding: 4px 13px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    .result-label {
+      font-size: 0.78rem;
+      opacity: 0.86;
+      margin-bottom: 2px;
+    }
+
+    .result-value {
+      font-size: 2.35rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .result-unit {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #a7f3d0;
+      margin-left: 6px;
+    }
+
+    .btn-save {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      background: var(--primary-blue);
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 66, 116, 0.25);
+    }
+
+    .btn-save:hover {
+      background: var(--primary-blue-dark);
+    }
+
+    .btn-save:hover {
+      background: var(--gulf-blue-dark);
+    }
+
+    /* Toolbars & Small Buttons */
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn-sm {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--primary-blue);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-sm.danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    /* Status Badges */
+    .status-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .status-badge.synced {
+      background: var(--green-bg);
+      color: var(--green-text);
+    }
+
+    .status-badge.pending {
+      background: var(--amber-bg);
+      color: var(--amber-text);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      min-width: 640px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: #f1f5f9;
+      color: var(--primary-blue);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 10px;
+      font-size: 0.9rem;
+    }
+
+    /* Dashboard */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary-blue);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .kpi-card.green {
+      border-top-color: var(--accent-green);
+    }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .kpi-val {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--primary-blue);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-card.green .kpi-val {
+      color: var(--accent-green-dark);
+    }
+
+    .kpi-card.green {
+      border-top-color: var(--gulf-green);
+    }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .kpi-val {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--gulf-blue);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-card.green .kpi-val {
+      color: var(--gulf-green-dark);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Toast Notification (No alert/confirm) */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 999;
+      text-align: center;
+      max-width: 92vw;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    /* Custom Confirm Modal (No window.confirm) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .modal-msg {
+      margin: 0 0 18px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div>
+          <h1 class="brand-title">Chemical Pump Flow Rate Test</h1>
+          <p class="brand-sub">ระบบบันทึกและคำนวณอัตราการไหลปั๊มเคมี</p>
+        </div>
+      </div>
+      <div class="offline-pill">OFFLINE READY</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top 2-Tab Pill Switcher -->
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" id="tabBtnTest" role="tab" aria-selected="true">บันทึกทดสอบ</button>
+      <button type="button" class="tab-btn" id="tabBtnDash" role="tab" aria-selected="false">Dashboard (<span id="dashCount">0</span>)</button>
+    </div>
+
+    <!-- Green 4-Unit Switcher Bar -->
+    <div class="unit-bar" role="group" aria-label="เลือกหน่วย Flow Rate">
+      <button type="button" class="unit-btn active" data-unit="ml_s">mL/s</button>
+      <button type="button" class="unit-btn" data-unit="l_s">L/s</button>
+      <button type="button" class="unit-btn" data-unit="l_h">L/h</button>
+      <button type="button" class="unit-btn" data-unit="q_day">Q/day</button>
+    </div>
+
+    <!-- Cloud Sync Bar (Google Sheets / Apps Script) -->
+    <div class="sync-card">
+      <div class="sync-bar">
+        <div class="sync-info" id="syncStatusText">รอ Sync: 0 รายการ</div>
+        <div class="sync-actions">
+          <button type="button" class="btn-sync outline" id="btnToggleSyncSettings">ตั้งค่า URL</button>
+          <button type="button" class="btn-sync" id="btnSyncPush">Sync ขึ้น Sheet</button>
+          <button type="button" class="btn-sync pull" id="btnSyncPull">ดึงข้อมูลล่าสุด</button>
+        </div>
+      </div>
+      <div class="sync-settings hidden" id="syncSettingsPanel">
+        <div class="sync-settings-row">
+          <input type="url" id="sheetUrlInput" placeholder="วาง Google Apps Script Web App URL" />
+          <button type="button" class="btn-sync" id="btnSaveSheetUrl">บันทึก</button>
+        </div>
+        <p class="sync-hint">ใช้ค่าเริ่มต้นจาก CLOUD_CONFIG หรือแก้ไขเป็น Web App URL ใหม่ได้ (เก็บลง localStorage)</p>
+      </div>
+    </div>
+
+    <!-- VIEW 1: TEST FORM & HISTORY -->
+    <section id="viewTest">
+      <form id="flowForm" novalidate>
+        <!-- Step 1 Card -->
+        <div class="card">
+          <h2 class="card-title">
+            <span>ข้อมูลปั๊มและปริมาตร</span>
+            <span class="step-badge">Step 1</span>
+          </h2>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="testDateTime">วันที่และเวลา</label>
+            </div>
+            <input type="datetime-local" id="testDateTime" required />
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="pumpSelect">Pump Name / Pump ID</label>
+            </div>
+            <select id="pumpSelect" required></select>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="strokeInput">Stroke Setting (%)</label>
+              <div class="num-inline">
+                <input type="number" id="strokeInput" min="0" max="100" step="1" value="50" inputmode="decimal" />
+                <span class="unit-suffix">%</span>
+              </div>
+            </div>
+            <div class="slider-group">
+              <input type="range" id="strokeSlider" min="0" max="100" step="1" value="50" aria-label="Stroke Setting Slider" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="speedInput">Speed (%)</label>
+              <div class="num-inline">
+                <span id="speedNaTag" class="na-tag hidden">N/A</span>
+                <input type="number" id="speedInput" min="0" max="100" step="1" value="50" inputmode="decimal" />
+                <span class="unit-suffix">%</span>
+              </div>
+            </div>
+            <div class="slider-group">
+              <input type="range" id="speedSlider" min="0" max="100" step="1" value="50" aria-label="Speed Slider" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="volumeInput">ปริมาณสาร (mL, สูงสุด 2000)</label>
+              <div class="num-inline">
+                <input type="number" id="volumeInput" min="0" max="2000" step="1" value="100" inputmode="decimal" />
+                <span class="unit-suffix">mL</span>
+              </div>
+            </div>
+            <div class="slider-group">
+              <input type="range" id="volumeSlider" class="green-thumb" min="0" max="2000" step="5" value="100" aria-label="Volume Slider" />
+            </div>
+            <div class="chips" id="volumeChips">
+              <button type="button" class="chip-btn" data-vol="20" aria-pressed="false">20</button>
+              <button type="button" class="chip-btn" data-vol="50" aria-pressed="false">50</button>
+              <button type="button" class="chip-btn" data-vol="100" aria-pressed="true">100</button>
+              <button type="button" class="chip-btn" data-vol="200" aria-pressed="false">200</button>
+              <button type="button" class="chip-btn" data-vol="500" aria-pressed="false">500</button>
+              <button type="button" class="chip-btn" data-vol="1000" aria-pressed="false">1000</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="remarkInput">Remark (หมายเหตุ)</label>
+            </div>
+            <input type="text" id="remarkInput" placeholder="เช่น ค่าปกติ, เช็คหลังเปลี่ยนหัวปั๊ม..." />
+          </div>
+        </div>
+
+        <!-- Step 2 Card -->
+        <div class="card">
+          <h2 class="card-title">
+            <span>จับเวลาและคำนวณ Flow Rate</span>
+            <span class="step-badge">Step 2</span>
+          </h2>
+
+          <div class="timer-display" id="timerDisplay">0.00 s</div>
+
+          <div class="timer-controls">
+            <button type="button" class="btn-toggle-timer" id="btnTimerToggle">เริ่มจับเวลา</button>
+            <button type="button" class="btn-reset" id="btnTimerReset">รีเซ็ต</button>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="timeInput">เวลาที่จับได้ (แก้ไขเองได้)</label>
+              <div class="num-inline">
+                <input type="number" id="timeInput" min="0" step="0.01" value="0" inputmode="decimal" />
+                <span class="unit-suffix">s</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-box">
+            <div class="result-pump-badge" id="resultPumpName">-</div>
+            <div class="result-label">อัตราการไหล (Flow Rate)</div>
+            <div>
+              <span class="result-value" id="resultValue">0.00</span>
+              <span class="result-unit" id="resultUnitLabel">mL/s</span>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-save">บันทึกผลการทดสอบ</button>
+        </div>
+      </form>
+
+      <!-- History Card -->
+      <div class="card">
+        <div class="card-title">
+          <span>ประวัติการบันทึก (<span id="historyCount">0</span>)</span>
+          <div class="toolbar">
+            <button type="button" class="btn-sm" id="btnExportCsv">Export CSV</button>
+            <button type="button" class="btn-sm danger" id="btnClearAll">ล้างทั้งหมด</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>วันที่/เวลา</th>
+                <th>Pump Name</th>
+                <th class="num">Stroke</th>
+                <th class="num">Speed</th>
+                <th class="num">Vol (mL)</th>
+                <th class="num">Time (s)</th>
+                <th class="num">Flow (<span id="thUnit">mL/s</span>)</th>
+                <th>Remark</th>
+                <th>สถานะ</th>
+                <th>ลบ</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: DASHBOARD -->
+    <section id="viewDash" class="hidden">
+      <div class="card">
+        <div class="label-row" style="margin-bottom:0;">
+          <label for="dashFilter">กรองข้อมูลปั๊ม</label>
+          <select id="dashFilter" style="max-width:65%;"></select>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">จำนวนการทดสอบ</div>
+          <div class="kpi-val" id="kpiTests">0</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">จำนวนปั๊มที่มีข้อมูล</div>
+          <div class="kpi-val" id="kpiPumps">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Flow เฉลี่ย (<span class="dash-unit">mL/s</span>)</div>
+          <div class="kpi-val" id="kpiAvg">0.00</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Flow สูงสุด (<span class="dash-unit">mL/s</span>)</div>
+          <div class="kpi-val" id="kpiMax">0.00</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">
+          <span id="chartTitle">กราฟเปรียบเทียบค่าเฉลี่ยรายปั๊ม</span>
+          <span class="step-badge dash-unit">mL/s</span>
+        </h2>
+        <div id="chartContainer" style="width:100%; overflow-x:auto;"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">
+          <span>สรุปข้อมูลแยกตามปั๊ม</span>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pump Name</th>
+                <th class="num">ครั้ง</th>
+                <th class="num">Min</th>
+                <th class="num">Avg</th>
+                <th class="num">Max</th>
+                <th class="num">ล่าสุด</th>
+              </tr>
+            </thead>
+            <tbody id="summaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Message Box -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Custom Confirm Modal (No window.confirm) -->
+  <div class="modal-backdrop hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-box">
+      <h3 class="modal-title" id="confirmTitle">ยืนยันการล้างข้อมูล</h3>
+      <p class="modal-msg" id="confirmMsg">ต้องการล้างประวัติทั้งหมดใช่หรือไม่?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm" id="btnCancelConfirm">ยกเลิก</button>
+        <button type="button" class="btn-sm danger" id="btnOkConfirm">ยืนยันลบทั้งหมด</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'chem_pump_flow_v5';
+      var SHEET_URL_KEY = 'chem_pump_sheet_url_v2';
+
+      // Dynamically constructed default Google Apps Script Web App URL
+      var CLOUD_CONFIG = {
+        defaultUrl:
+          'https://script.google.com/macros/s/' +
+          'AKfycbx8s3iVjBaZar0uKa7yx1qXXDeGqm2yjS1u7GOl7sdKfPGFKsTzy6Dd2U5jBoxLp9D2' +
+          '/exec'
+      };
+
+      // All 24 pumps with conditional Speed % support
+      var PUMPS = [
+        { name: 'H2SO4 Pump A', hasSpeed: true },
+        { name: 'H2SO4 Pump B', hasSpeed: true },
+        { name: 'NaOCl Pump A', hasSpeed: false },
+        { name: 'NaOCl Pump B', hasSpeed: false },
+        { name: 'Scale and Corrosion Inhibitor Pump A', hasSpeed: true },
+        { name: 'Scale and Corrosion Inhibitor Pump B', hasSpeed: true },
+        { name: 'HP Phosphate Pump A', hasSpeed: false },
+        { name: 'HP Phosphate Pump B', hasSpeed: false },
+        { name: 'HP Phosphate Pump C', hasSpeed: false },
+        { name: 'IP Phosphate Pump A', hasSpeed: false },
+        { name: 'IP Phosphate Pump B', hasSpeed: false },
+        { name: 'IP Phosphate Pump C', hasSpeed: false },
+        { name: 'Oxygen scavenger Pump A', hasSpeed: false },
+        { name: 'Oxygen scavenger Pump B', hasSpeed: false },
+        { name: 'Oxygen scavenger Pump C', hasSpeed: false },
+        { name: 'Amonia Pump A', hasSpeed: false },
+        { name: 'Amonia Pump B', hasSpeed: false },
+        { name: 'Amonia Pump C', hasSpeed: false },
+        { name: 'Pre- Chlorine Pump A', hasSpeed: true },
+        { name: 'Pre- Chlorine Pump B', hasSpeed: true },
+        { name: 'Flocculant Pump A', hasSpeed: false },
+        { name: 'Flocculant Pump B', hasSpeed: false },
+        { name: 'Coagulant Pump A', hasSpeed: false },
+        { name: 'Coagulant Pump B', hasSpeed: false }
+      ];
+
+      // Flow Rate Units & Conversion Factors relative to mL/s
+      var UNITS = {
+        ml_s: { label: 'mL/s', factor: 1, decimals: 2 },
+        l_s: { label: 'L/s', factor: 0.001, decimals: 4 },
+        l_h: { label: 'L/h', factor: 3.6, decimals: 2 },
+        q_day: { label: 'Q/day', factor: 0.0864, decimals: 3 }
+      };
+
+      // Application State with resilient in-memory fallback
+      var state = {
+        records: [],
+        sheetUrl: CLOUD_CONFIG.defaultUrl,
+        unit: 'ml_s',
+        running: false,
+        startTime: 0,
+        elapsedMs: 0,
+        timerId: null
+      };
+
+      function loadRecords() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (err) {
+          // Fallback to empty array if storage is unavailable
+        }
+        return [];
+      }
+
+      function saveRecords() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+        } catch (err) {
+          // Ignore storage quota or sandbox errors
+        }
+      }
+
+      function loadSheetUrl() {
+        try {
+          var saved = window.localStorage.getItem(SHEET_URL_KEY);
+          return saved && saved.trim() ? saved.trim() : CLOUD_CONFIG.defaultUrl;
+        } catch (err) {
+          return CLOUD_CONFIG.defaultUrl;
+        }
+      }
+
+      function saveSheetUrl(url) {
+        var clean = url && url.trim() ? url.trim() : CLOUD_CONFIG.defaultUrl;
+        state.sheetUrl = clean;
+        try {
+          window.localStorage.setItem(SHEET_URL_KEY, clean);
+        } catch (err) {
+          // Ignore storage errors
+        }
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(function () {
+          el.classList.remove('show');
+        }, 2500);
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function setNowDateTime() {
+        var dt = document.getElementById('testDateTime');
+        var now = new Date();
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        dt.value =
+          now.getFullYear() + '-' +
+          pad(now.getMonth() + 1) + '-' +
+          pad(now.getDate()) + 'T' +
+          pad(now.getHours()) + ':' +
+          pad(now.getMinutes());
+      }
+
+      function formatFlow(flowMlS, unitKey) {
+        var u = UNITS[unitKey || state.unit];
+        var val = (Number(flowMlS) || 0) * u.factor;
+        return val.toFixed(u.decimals);
+      }
+
+      function updateSyncStatusText() {
+        var statusEl = document.getElementById('syncStatusText');
+        if (!statusEl) return;
+        var pending = state.records.filter(function (r) { return !r.synced; }).length;
+        statusEl.textContent = 'รอ Sync: ' + pending + ' รายการ';
+      }
+
+      // Dynamic filled progress-track styling for range sliders
+      function updateSliderTrack(slider, color) {
+        var min = Number(slider.min) || 0;
+        var max = Number(slider.max) || 100;
+        var val = Number(slider.value) || 0;
+        var pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+        var fillColor = slider.disabled ? '#cbd5e1' : color;
+        slider.style.background =
+          'linear-gradient(to right, ' + fillColor + ' 0%, ' + fillColor + ' ' + pct.toFixed(2) + '%, #e2e8f0 ' + pct.toFixed(2) + '%, #e2e8f0 100%)';
+      }
+
+      function syncVolumeChips(val) {
+        var num = Number(val);
+        var chips = document.querySelectorAll('#volumeChips .chip-btn');
+        chips.forEach(function (btn) {
+          var isMatch = val !== '' && !isNaN(num) && Number(btn.getAttribute('data-vol')) === num;
+          btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+          btn.classList.toggle('active', isMatch);
+        });
+      }
+
+      // Live Flow Rate calculation + Pump Name badge
+      function updateLiveFlow() {
+        var pumpSelect = document.getElementById('pumpSelect');
+        var pumpName = pumpSelect.value || '-';
+        var vol = parseFloat(document.getElementById('volumeInput').value) || 0;
+        var sec = parseFloat(document.getElementById('timeInput').value) || 0;
+        var flowMlS = sec > 0 ? vol / sec : 0;
+
+        document.getElementById('resultPumpName').textContent = pumpName;
+        document.getElementById('resultValue').textContent = formatFlow(flowMlS, state.unit);
+        document.getElementById('resultUnitLabel').textContent = UNITS[state.unit].label;
+      }
+
+      function handlePumpChange() {
+        var name = document.getElementById('pumpSelect').value;
+        var pump = PUMPS.find(function (p) { return p.name === name; });
+        var hasSpeed = pump ? pump.hasSpeed : false;
+
+        var speedInput = document.getElementById('speedInput');
+        var speedSlider = document.getElementById('speedSlider');
+        var naTag = document.getElementById('speedNaTag');
+
+        speedInput.disabled = !hasSpeed;
+        speedSlider.disabled = !hasSpeed;
+        naTag.classList.toggle('hidden', hasSpeed);
+        updateSliderTrack(speedSlider, '#004274');
+        updateLiveFlow();
+      }
+
+      function bindSliderPair(sliderId, inputId, color, onSync) {
+        var slider = document.getElementById(sliderId);
+        var input = document.getElementById(inputId);
+
+        slider.addEventListener('input', function () {
+          input.value = slider.value;
+          updateSliderTrack(slider, color);
+          if (onSync) onSync(slider.value);
+          updateLiveFlow();
+        });
+
+        input.addEventListener('input', function () {
+          var min = Number(input.min);
+          var max = Number(input.max);
+          var v = parseFloat(input.value);
+          if (!isNaN(v)) {
+            if (v < min) v = min;
+            if (v > max) {
+              v = max;
+              input.value = String(max);
+            }
+            slider.value = v;
+          }
+          updateSliderTrack(slider, color);
+          if (onSync) onSync(input.value);
+          updateLiveFlow();
+        });
+
+        updateSliderTrack(slider, color);
+      }
+
+      // Stopwatch logic
+      function updateTimerUI() {
+        var sec = state.elapsedMs / 1000;
+        document.getElementById('timerDisplay').textContent = sec.toFixed(2) + ' s';
+        document.getElementById('timeInput').value = sec.toFixed(2);
+        updateLiveFlow();
+      }
+
+      function toggleTimer() {
+        var btn = document.getElementById('btnTimerToggle');
+        if (!state.running) {
+          state.running = true;
+          state.startTime = Date.now() - state.elapsedMs;
+          btn.textContent = 'หยุดจับเวลา';
+          btn.classList.add('running');
+          state.timerId = setInterval(function () {
+            state.elapsedMs = Date.now() - state.startTime;
+            updateTimerUI();
+          }, 50);
+        } else {
+          state.running = false;
+          clearInterval(state.timerId);
+          state.timerId = null;
+          btn.textContent = 'เริ่มจับเวลา';
+          btn.classList.remove('running');
+          updateTimerUI();
+        }
+      }
+
+      function resetTimer() {
+        state.running = false;
+        clearInterval(state.timerId);
+        state.timerId = null;
+        state.elapsedMs = 0;
+        var btn = document.getElementById('btnTimerToggle');
+        btn.textContent = 'เริ่มจับเวลา';
+        btn.classList.remove('running');
+        updateTimerUI();
+      }
+
+      // Global Green Unit Switcher
+      function setUnit(unitKey) {
+        if (!UNITS[unitKey]) return;
+        state.unit = unitKey;
+        document.querySelectorAll('.unit-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-unit') === unitKey);
+        });
+        document.getElementById('thUnit').textContent = UNITS[unitKey].label;
+        document.querySelectorAll('.dash-unit').forEach(function (el) {
+          el.textContent = UNITS[unitKey].label;
+        });
+        updateLiveFlow();
+        renderHistory();
+        renderDashboard();
+      }
+
+      // Render History Table
+      function renderHistory() {
+        var body = document.getElementById('historyBody');
+        document.getElementById('historyCount').textContent = state.records.length;
+        document.getElementById('dashCount').textContent = state.records.length;
+        updateSyncStatusText();
+
+        if (!state.records.length) {
+          body.innerHTML = '<tr><td colspan="10" class="empty-state">ยังไม่มีข้อมูลที่บันทึก</td></tr>';
+          return;
+        }
+
+        body.innerHTML = state.records.map(function (r, idx) {
+          var badge = r.synced
+            ? '<span class="status-badge synced">Synced</span>'
+            : '<span class="status-badge pending">Pending</span>';
+          return (
+            '<tr>' +
+              '<td>' + escapeHtml((r.datetime || '').replace('T', ' ')) + '</td>' +
+              '<td><strong>' + escapeHtml(r.pumpName) + '</strong></td>' +
+              '<td class="num">' + escapeHtml(String(r.stroke)) + '%</td>' +
+              '<td class="num">' + (r.speed === 'N/A' ? 'N/A' : escapeHtml(String(r.speed)) + '%') + '</td>' +
+              '<td class="num">' + Number(r.volume).toFixed(0) + '</td>' +
+              '<td class="num">' + Number(r.timeSec).toFixed(2) + '</td>' +
+              '<td class="num" style="color:#004274;font-weight:800;">' + formatFlow(r.flowMlS, state.unit) + '</td>' +
+              '<td>' + escapeHtml(r.remark || '-') + '</td>' +
+              '<td>' + badge + '</td>' +
+              '<td><button type="button" class="btn-sm danger" data-del="' + idx + '">ลบ</button></td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      // Render Dashboard (KPIs, Inline SVG Bar Chart, Summary Table)
+      function renderDashboard() {
+        var filter = document.getElementById('dashFilter').value || 'ALL';
+        var filtered = filter === 'ALL'
+          ? state.records
+          : state.records.filter(function (r) { return r.pumpName === filter; });
+
+        var totalTests = filtered.length;
+        var pumpMap = {};
+        filtered.forEach(function (r) {
+          if (!pumpMap[r.pumpName]) pumpMap[r.pumpName] = [];
+          pumpMap[r.pumpName].push(r);
+        });
+        var pumpNames = Object.keys(pumpMap);
+
+        var avgMlS = 0;
+        var maxMlS = 0;
+        if (totalTests > 0) {
+          var sum = 0;
+          filtered.forEach(function (r) {
+            sum += r.flowMlS;
+            if (r.flowMlS > maxMlS) maxMlS = r.flowMlS;
+          });
+          avgMlS = sum / totalTests;
+        }
+
+        document.getElementById('kpiTests').textContent = totalTests;
+        document.getElementById('kpiPumps').textContent = pumpNames.length;
+        document.getElementById('kpiAvg').textContent = formatFlow(avgMlS, state.unit);
+        document.getElementById('kpiMax').textContent = formatFlow(maxMlS, state.unit);
+
+        var chartEl = document.getElementById('chartContainer');
+        var chartTitle = document.getElementById('chartTitle');
+        var bars = [];
+
+        if (filter === 'ALL') {
+          chartTitle.textContent = 'กราฟเปรียบเทียบค่าเฉลี่ยรายปั๊ม';
+          bars = pumpNames.map(function (name) {
+            var arr = pumpMap[name];
+            var avg = arr.reduce(function (s, x) { return s + x.flowMlS; }, 0) / arr.length;
+            return { label: name.replace(' Pump ', ' '), fullLabel: name, value: avg };
+          });
+        } else {
+          chartTitle.textContent = 'แนวโน้ม 10 ครั้งล่าสุด: ' + filter;
+          bars = filtered.slice(0, 10).reverse().map(function (r, i) {
+            return { label: '#' + (i + 1), fullLabel: (r.datetime || '').replace('T', ' '), value: r.flowMlS };
+          });
+        }
+
+        if (!bars.length) {
+          chartEl.innerHTML = '<div class="empty-state">ยังไม่มีข้อมูลสำหรับแสดงกราฟ</div>';
+        } else {
+          var u = UNITS[state.unit];
+          var maxVal = Math.max.apply(null, bars.map(function (b) { return b.value * u.factor; })) || 1;
+          var barW = 54;
+          var gap = 16;
+          var svgW = Math.max(320, bars.length * (barW + gap) + 40);
+          var svgH = 210;
+          var baseY = 155;
+          var maxH = 115;
+
+          var rects = bars.map(function (b, i) {
+            var val = b.value * u.factor;
+            var h = Math.max(4, (val / maxVal) * maxH);
+            var x = 24 + i * (barW + gap);
+            var y = baseY - h;
+            var shortLabel = b.label.length > 9 ? b.label.slice(0, 8) + '…' : b.label;
+            var color = i % 2 === 0 ? '#004274' : '#65B36A';
+            return (
+              '<g>' +
+                '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + barW + '" height="' + h.toFixed(1) + '" rx="6" fill="' + color + '">' +
+                  '<title>' + escapeHtml(b.fullLabel) + ': ' + val.toFixed(u.decimals) + ' ' + u.label + '</title>' +
+                '</rect>' +
+                '<text x="' + (x + barW / 2) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">' + val.toFixed(u.decimals) + '</text>' +
+                '<text x="' + (x + barW / 2) + '" y="' + (baseY + 18) + '" text-anchor="middle" font-size="10" fill="#475569">' + escapeHtml(shortLabel) + '</text>' +
+              '</g>'
+            );
+          }).join('');
+
+          chartEl.innerHTML =
+            '<svg width="' + svgW + '" height="' + svgH + '" viewBox="0 0 ' + svgW + ' ' + svgH + '" role="img" aria-label="Flow Rate Bar Chart">' +
+              '<line x1="16" y1="' + baseY + '" x2="' + (svgW - 16) + '" y2="' + baseY + '" stroke="#cbd5e1" stroke-width="1.5" />' +
+              rects +
+            '</svg>';
+        }
+
+        var summaryBody = document.getElementById('summaryBody');
+        if (!pumpNames.length) {
+          summaryBody.innerHTML = '<tr><td colspan="6" class="empty-state">ยังไม่มีข้อมูลสรุป</td></tr>';
+        } else {
+          summaryBody.innerHTML = pumpNames.map(function (name) {
+            var arr = pumpMap[name];
+            var vals = arr.map(function (x) { return x.flowMlS; });
+            var min = Math.min.apply(null, vals);
+            var max = Math.max.apply(null, vals);
+            var avg = vals.reduce(function (s, x) { return s + x; }, 0) / vals.length;
+            var latest = arr[0].flowMlS;
+            return (
+              '<tr>' +
+                '<td><strong>' + escapeHtml(name) + '</strong></td>' +
+                '<td class="num">' + arr.length + '</td>' +
+                '<td class="num">' + formatFlow(min, state.unit) + '</td>' +
+                '<td class="num" style="color:#004274;font-weight:800;">' + formatFlow(avg, state.unit) + '</td>' +
+                '<td class="num">' + formatFlow(max, state.unit) + '</td>' +
+                '<td class="num" style="color:#4C9A52;font-weight:800;">' + formatFlow(latest, state.unit) + '</td>' +
+              '</tr>'
+            );
+          }).join('');
+        }
+      }
+
+      // Google Sheets / Apps Script Cloud Sync (POST using text/plain & redirect: follow)
+      async function syncPendingToSheet() {
+        var url = state.sheetUrl || CLOUD_CONFIG.defaultUrl;
+        var pending = state.records.filter(function (r) { return !r.synced; });
+        if (!pending.length) {
+          showToast('ไม่มีรายการค้าง Sync');
+          return;
+        }
+
+        var btn = document.getElementById('btnSyncPush');
+        btn.disabled = true;
+        btn.textContent = 'กำลังส่ง...';
+
+        try {
+          var res = await fetch(url, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ records: pending })
+          });
+
+          var text = await res.text();
+          var data = null;
+          try {
+            data = JSON.parse(text);
+          } catch (parseErr) {
+            throw new Error('คำตอบไม่ใช่ JSON (ตรวจสอบสิทธิ์ Anyone)');
+          }
+
+          if (!res.ok || (data && data.ok === false)) {
+            throw new Error((data && data.error) || ('HTTP ' + res.status));
+          }
+
+          var pendingIds = new Set(pending.map(function (r) { return String(r.id); }));
+          state.records = state.records.map(function (r) {
+            return pendingIds.has(String(r.id)) ? Object.assign({}, r, { synced: true }) : r;
+          });
+          saveRecords();
+          renderHistory();
+          renderDashboard();
+          showToast('Sync ขึ้น Sheet แล้ว ' + (data.added != null ? data.added : pending.length) + ' รายการ');
+        } catch (err) {
+          showToast('Sync ไม่สำเร็จ: ' + (err && err.message ? err.message : 'ตรวจสอบเน็ต/URL'));
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Sync ขึ้น Sheet';
+        }
+      }
+
+      async function pullFromSheet() {
+        var url = state.sheetUrl || CLOUD_CONFIG.defaultUrl;
+        var btn = document.getElementById('btnSyncPull');
+        btn.disabled = true;
+        btn.textContent = 'กำลังดึง...';
+
+        try {
+          var res = await fetch(url, { method: 'GET', redirect: 'follow' });
+          var text = await res.text();
+          var remoteRows = null;
+          try {
+            remoteRows = JSON.parse(text);
+          } catch (parseErr) {
+            throw new Error('คำตอบไม่ใช่ JSON (ตรวจสอบสิทธิ์ Anyone)');
+          }
+
+          if (!res.ok || !Array.isArray(remoteRows)) {
+            throw new Error('รูปแบบข้อมูลไม่ถูกต้อง');
+          }
+
+          var byId = new Map();
+          // Preserve all local unsynced entries first so nothing is overwritten
+          state.records.filter(function (r) { return !r.synced; }).forEach(function (r) {
+            byId.set(String(r.id), r);
+          });
+          remoteRows.forEach(function (r) {
+            var key = String(r.recordId || r.id);
+            if (!byId.has(key)) {
+              byId.set(key, Object.assign({}, r, { id: key, synced: true }));
+            }
+          });
+
+          state.records = Array.from(byId.values()).sort(function (a, b) {
+            return String(b.datetime || '').localeCompare(String(a.datetime || ''));
+          });
+          saveRecords();
+          renderHistory();
+          renderDashboard();
+          showToast('ดึงข้อมูลล่าสุดจาก Google Sheet แล้ว');
+        } catch (err) {
+          showToast('ดึงข้อมูลไม่สำเร็จ: ' + (err && err.message ? err.message : 'ตรวจสอบเน็ต/URL'));
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'ดึงข้อมูลล่าสุด';
+        }
+      }
+
+      // Export CSV (UTF-8 BOM with all 4 flow units and sync status)
+      function exportCsv() {
+        if (!state.records.length) {
+          showToast('ไม่มีข้อมูลให้ Export');
+          return;
+        }
+        var header = [
+          'DateTime', 'Pump Name', 'Stroke (%)', 'Speed (%)', 'Volume (mL)', 'Time (s)',
+          'Flow (mL/s)', 'Flow (L/s)', 'Flow (L/h)', 'Flow (Q/day)', 'Remark', 'Status'
+        ];
+        var rows = state.records.map(function (r) {
+          return [
+            r.datetime,
+            r.pumpName,
+            r.stroke,
+            r.speed,
+            r.volume,
+            r.timeSec,
+            formatFlow(r.flowMlS, 'ml_s'),
+            formatFlow(r.flowMlS, 'l_s'),
+            formatFlow(r.flowMlS, 'l_h'),
+            formatFlow(r.flowMlS, 'q_day'),
+            r.remark || '',
+            r.synced ? 'Synced' : 'Pending'
+          ].map(function (v) {
+            return '"' + String(v).replace(/"/g, '""') + '"';
+          }).join(',');
+        });
+        var csv = '\uFEFF' + header.join(',') + '\n' + rows.join('\n');
+        try {
+          var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'chemical_pump_flow_test.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('ดาวน์โหลด CSV เรียบร้อย');
+        } catch (err) {
+          showToast('ไม่สามารถ Export CSV ได้');
+        }
+      }
+
+      // Initialize safely inside DOMContentLoaded
+      document.addEventListener('DOMContentLoaded', function () {
+        state.records = loadRecords();
+        state.sheetUrl = loadSheetUrl();
+
+        var sheetUrlInput = document.getElementById('sheetUrlInput');
+        if (sheetUrlInput) sheetUrlInput.value = state.sheetUrl;
+
+        var pumpSelect = document.getElementById('pumpSelect');
+        var dashFilter = document.getElementById('dashFilter');
+        pumpSelect.innerHTML = PUMPS.map(function (p) {
+          return '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + '</option>';
+        }).join('');
+        dashFilter.innerHTML = '<option value="ALL">ทั้งหมด (ทุกปั๊ม)</option>' + pumpSelect.innerHTML;
+
+        setNowDateTime();
+
+        // Two-way synced sliders with dynamic filled tracks
+        bindSliderPair('strokeSlider', 'strokeInput', '#004274');
+        bindSliderPair('speedSlider', 'speedInput', '#004274');
+        bindSliderPair('volumeSlider', 'volumeInput', '#65B36A', syncVolumeChips);
+
+        // Quick volume shortcuts
+        document.getElementById('volumeChips').addEventListener('click', function (e) {
+          var btn = e.target.closest('.chip-btn');
+          if (!btn) return;
+          var val = btn.getAttribute('data-vol');
+          document.getElementById('volumeInput').value = val;
+          document.getElementById('volumeSlider').value = val;
+          updateSliderTrack(document.getElementById('volumeSlider'), '#65B36A');
+          syncVolumeChips(val);
+          updateLiveFlow();
+        });
+
+        pumpSelect.addEventListener('change', handlePumpChange);
+        handlePumpChange();
+
+        // Stopwatch listeners
+        document.getElementById('btnTimerToggle').addEventListener('click', toggleTimer);
+        document.getElementById('btnTimerReset').addEventListener('click', resetTimer);
+        document.getElementById('timeInput').addEventListener('input', function () {
+          var sec = parseFloat(this.value);
+          if (!isNaN(sec) && sec >= 0 && !state.running) {
+            state.elapsedMs = sec * 1000;
+            document.getElementById('timerDisplay').textContent = sec.toFixed(2) + ' s';
+          }
+          updateLiveFlow();
+        });
+
+        // Green unit switcher
+        document.querySelectorAll('.unit-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setUnit(btn.getAttribute('data-unit'));
+          });
+        });
+
+        // Cloud Sync listeners
+        document.getElementById('btnToggleSyncSettings').addEventListener('click', function () {
+          document.getElementById('syncSettingsPanel').classList.toggle('hidden');
+        });
+        document.getElementById('btnSaveSheetUrl').addEventListener('click', function () {
+          var url = document.getElementById('sheetUrlInput').value.trim();
+          saveSheetUrl(url);
+          document.getElementById('sheetUrlInput').value = state.sheetUrl;
+          updateSyncStatusText();
+          document.getElementById('syncSettingsPanel').classList.add('hidden');
+          showToast('บันทึก Web App URL แล้ว');
+        });
+        document.getElementById('btnSyncPush').addEventListener('click', syncPendingToSheet);
+        document.getElementById('btnSyncPull').addEventListener('click', pullFromSheet);
+
+        // Navigation Tabs
+        var tabTest = document.getElementById('tabBtnTest');
+        var tabDash = document.getElementById('tabBtnDash');
+        var viewTest = document.getElementById('viewTest');
+        var viewDash = document.getElementById('viewDash');
+
+        tabTest.addEventListener('click', function () {
+          tabTest.classList.add('active');
+          tabTest.setAttribute('aria-selected', 'true');
+          tabDash.classList.remove('active');
+          tabDash.setAttribute('aria-selected', 'false');
+          viewTest.classList.remove('hidden');
+          viewDash.classList.add('hidden');
+        });
+
+        tabDash.addEventListener('click', function () {
+          tabDash.classList.add('active');
+          tabDash.setAttribute('aria-selected', 'true');
+          tabTest.classList.remove('active');
+          tabTest.setAttribute('aria-selected', 'false');
+          viewDash.classList.remove('hidden');
+          viewTest.classList.add('hidden');
+          renderDashboard();
+        });
+
+        dashFilter.addEventListener('change', renderDashboard);
+
+        // Save test record (offline-first with synced: false)
+        document.getElementById('flowForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var pumpName = pumpSelect.value;
+          var pump = PUMPS.find(function (p) { return p.name === pumpName; });
+          var vol = parseFloat(document.getElementById('volumeInput').value) || 0;
+          var sec = parseFloat(document.getElementById('timeInput').value) || 0;
+
+          if (vol <= 0 || sec <= 0) {
+            showToast('กรุณาใส่ปริมาณสารและเวลาที่มากกว่า 0');
+            return;
+          }
+
+          var record = {
+            id: String(Date.now()),
+            datetime: document.getElementById('testDateTime').value,
+            pumpName: pumpName,
+            stroke: Number(document.getElementById('strokeInput').value) || 0,
+            speed: pump && pump.hasSpeed ? (Number(document.getElementById('speedInput').value) || 0) : 'N/A',
+            volume: vol,
+            timeSec: Number(sec.toFixed(2)),
+            flowMlS: vol / sec,
+            remark: document.getElementById('remarkInput').value.trim(),
+            synced: false
+          };
+
+          state.records.unshift(record);
+          saveRecords();
+          renderHistory();
+          renderDashboard();
+          setNowDateTime();
+          document.getElementById('remarkInput').value = '';
+          resetTimer();
+          showToast('บันทึกผลของ ' + pumpName + ' แล้ว');
+        });
+
+        // Delete single row
+        document.getElementById('historyBody').addEventListener('click', function (e) {
+          var btn = e.target.closest('button[data-del]');
+          if (!btn) return;
+          var idx = Number(btn.getAttribute('data-del'));
+          state.records.splice(idx, 1);
+          saveRecords();
+          renderHistory();
+          renderDashboard();
+          showToast('ลบรายการแล้ว');
+        });
+
+        document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+
+        // Custom Confirm Modal for Clear All
+        var modal = document.getElementById('confirmModal');
+        document.getElementById('btnClearAll').addEventListener('click', function () {
+          if (!state.records.length) {
+            showToast('ไม่มีข้อมูลให้ล้าง');
+            return;
+          }
+          document.getElementById('confirmMsg').textContent =
+            'ต้องการล้างประวัติทั้งหมด ' + state.records.length + ' รายการใช่หรือไม่?';
+          modal.classList.remove('hidden');
+        });
+
+        document.getElementById('btnCancelConfirm').addEventListener('click', function () {
+          modal.classList.add('hidden');
+        });
+
+        document.getElementById('btnOkConfirm').addEventListener('click', function () {
+          state.records = [];
+          saveRecords();
+          renderHistory();
+          renderDashboard();
+          modal.classList.add('hidden');
+          showToast('ล้างข้อมูลทั้งหมดแล้ว');
+        });
+
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) modal.classList.add('hidden');
+        });
+
+        renderHistory();
+        renderDashboard();
+        updateLiveFlow();
+      });
+    })();
+  </script>
+</body>
+</html>
